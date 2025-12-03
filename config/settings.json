@@ -1,0 +1,9 @@
+{
+    "auto_refresh": true,
+    "real_time_monitor": true,
+    "notifications": false,
+    "theme": "dark",
+    "refresh_interval": 2,
+    "history_duration": 5,
+    "network_unit": "KB/s"
+}
