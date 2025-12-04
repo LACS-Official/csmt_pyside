@@ -18,7 +18,7 @@ class AppManagerUI(QWidget):
         # 应用列表表格
         self.app_table = QTableWidget()
         self.app_table.setColumnCount(3)
-        self.app_table.setHorizontalHeaderLabels(["应用名", "版本", " publisher"])
+        self.app_table.setHorizontalHeaderLabels(["应用名", "版本", "发布者"])
         self.app_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         app_list_layout.addWidget(self.app_table)
         
@@ -57,8 +57,8 @@ class AppManagerUI(QWidget):
             self.app_table.setRowCount(len(apps))
             for i, app in enumerate(apps):
                 self.app_table.setItem(i, 0, QTableWidgetItem(app['name']))
-                self.app_table.setItem(i, 1, QTableWidgetItem(app['version']))
-                self.app_table.setItem(i, 2, QTableWidgetItem(app['publisher']))
+                self.app_table.setItem(i, 1, QTableWidgetItem(app['version'] if app['version'] else "未知"))
+                self.app_table.setItem(i, 2, QTableWidgetItem(app['publisher'] if app['publisher'] else "未知"))
         except Exception:
             self.app_table.setRowCount(0)
     
@@ -74,10 +74,10 @@ class AppManagerUI(QWidget):
                     layout = QFormLayout()
                     
                     layout.addRow("应用名:", QLabel(app['name']))
-                    layout.addRow("版本:", QLabel(app['version']))
-                    layout.addRow("Publisher:", QLabel(app['publisher']))
-                    layout.addRow("安装路径:", QLabel(app['install_location']))
-                    layout.addRow("卸载命令:", QTextEdit(app['uninstall_string']))
+                    layout.addRow("版本:", QLabel(app['version'] if app['version'] else "未知"))
+                    layout.addRow("发布者:", QLabel(app['publisher'] if app['publisher'] else "未知"))
+                    layout.addRow("安装路径:", QLabel(app['install_location'] if app['install_location'] else "未知"))
+                    layout.addRow("卸载命令:", QTextEdit(app['uninstall_string'] if app['uninstall_string'] else "未知"))
                     
                     dialog.setLayout(layout)
                     dialog.exec()

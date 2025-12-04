@@ -1,6 +1,6 @@
 import sys
 from PySide6.QtWidgets import QApplication, QMainWindow, QTabWidget
-from ui.main_window import MainWindow
+from ui.main_window import MainWindow  
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

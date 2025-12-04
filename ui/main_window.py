@@ -5,6 +5,8 @@ from ui.process_page import ProcessPage
 from ui.app_page import AppPage
 from ui.registry_page import RegistryPage
 from ui.settings_page import SettingsPage
+from ui.dev_env_page import DevEnvPage
+from ui.package_manager_page import PackageManagerPage
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -98,13 +100,23 @@ class MainWindow(QMainWindow):
         
         self.settings_btn = QPushButton("设置")
         self.settings_btn.setCheckable(True)
-        self.settings_btn.clicked.connect(lambda: self.switch_page(4))
+        self.settings_btn.clicked.connect(lambda: self.switch_page(6))
+        
+        self.dev_env_btn = QPushButton("开发环境")
+        self.dev_env_btn.setCheckable(True)
+        self.dev_env_btn.clicked.connect(lambda: self.switch_page(4))
+        
+        self.package_btn = QPushButton("包管理")
+        self.package_btn.setCheckable(True)
+        self.package_btn.clicked.connect(lambda: self.switch_page(5))
         
         # 添加导航按钮到布局
         nav_layout.addWidget(self.dashboard_btn)
         nav_layout.addWidget(self.process_btn)
         nav_layout.addWidget(self.app_btn)
         nav_layout.addWidget(self.registry_btn)
+        nav_layout.addWidget(self.dev_env_btn)
+        nav_layout.addWidget(self.package_btn)
         nav_layout.addWidget(self.settings_btn)
         nav_layout.addStretch()
         
@@ -116,6 +128,8 @@ class MainWindow(QMainWindow):
         self.process_page = ProcessPage()
         self.app_page = AppPage()
         self.registry_page = RegistryPage()
+        self.dev_env_page = DevEnvPage()
+        self.package_page = PackageManagerPage()
         self.settings_page = SettingsPage()
         
         # 添加页面到堆叠布局
@@ -123,6 +137,8 @@ class MainWindow(QMainWindow):
         self.stacked_layout.addWidget(self.process_page)
         self.stacked_layout.addWidget(self.app_page)
         self.stacked_layout.addWidget(self.registry_page)
+        self.stacked_layout.addWidget(self.dev_env_page)
+        self.stacked_layout.addWidget(self.package_page)
         self.stacked_layout.addWidget(self.settings_page)
         
         # 添加导航栏和页面到主布局
@@ -138,7 +154,9 @@ class MainWindow(QMainWindow):
         self.process_btn.setChecked(index == 1)
         self.app_btn.setChecked(index == 2)
         self.registry_btn.setChecked(index == 3)
-        self.settings_btn.setChecked(index == 4)
+        self.dev_env_btn.setChecked(index == 4)
+        self.package_btn.setChecked(index == 5)
+        self.settings_btn.setChecked(index == 6)
         
     def resizeEvent(self, event):
         # 窗口大小变化时，触发各个页面的调整

@@ -1,17 +1,12 @@
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, QLabel, QTableWidget, QTableWidgetItem
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QGroupBox, QLabel, QTableWidget, QTableWidgetItem, QProgressBar
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QColor
 from modules.system_info import SystemInfo
-from utils.chart_utils import ChartUtils
 
 class DashboardPage(QWidget):
     def __init__(self):
         super().__init__()
         self.system_info = SystemInfo()
-        self.cpu_history = [0] * 60  # 5分钟历史数据，每秒更新一次
-        self.mem_history = [0] * 60
-        self.disk_history = [0] * 60
-        self.upload_history = [0] * 60
-        self.download_history = [0] * 60
         
         self.init_ui()
         self.update_all_data()
@@ -20,72 +15,106 @@ class DashboardPage(QWidget):
         self.real_time_timer = QTimer()
         self.real_time_timer.timeout.connect(self.update_realtime_data)
         self.real_time_timer.start(1000)  # 每秒更新一次
-        
-        self.trend_timer = QTimer()
-        self.trend_timer.timeout.connect(self.update_trend_data)
-        self.trend_timer.start(5000)  # 每5秒更新一次趋势
     
     def init_ui(self):
         layout = QVBoxLayout()
         
-        # 顶部概览区域
+        # 顶部概览区域 - 关键性能指标
         overview_group = QGroupBox("系统概览")
         overview_layout = QGridLayout()
+        overview_layout.setSpacing(15)
         
-        # CPU概览
-        self.cpu_gauge = ChartUtils.create_gauge_chart("CPU使用率", 0)
-        overview_layout.addWidget(self.cpu_gauge, 0, 0)
+        # CPU指标
+        cpu_layout = QVBoxLayout()
+        self.cpu_label = QLabel("CPU使用率")
+        self.cpu_value = QLabel("0.0%")
+        self.cpu_value.setStyleSheet("font-size: 24px; font-weight: bold;")
+        self.cpu_bar = QProgressBar()
+        self.cpu_bar.setRange(0, 100)
+        self.cpu_bar.setValue(0)
+        self.cpu_bar.setStyleSheet("QProgressBar::chunk { background-color: rgb(0, 190, 120); }")
+        cpu_layout.addWidget(self.cpu_label)
+        cpu_layout.addWidget(self.cpu_value)
+        cpu_layout.addWidget(self.cpu_bar)
+        overview_layout.addLayout(cpu_layout, 0, 0)
         
-        # 内存概览
-        self.mem_gauge = ChartUtils.create_gauge_chart("内存使用率", 0, color=self._get_color_by_value(0))
-        overview_layout.addWidget(self.mem_gauge, 0, 1)
+        # 内存指标
+        mem_layout = QVBoxLayout()
+        self.mem_label = QLabel("内存使用率")
+        self.mem_value = QLabel("0.0%")
+        self.mem_value.setStyleSheet("font-size: 24px; font-weight: bold;")
+        self.mem_bar = QProgressBar()
+        self.mem_bar.setRange(0, 100)
+        self.mem_bar.setValue(0)
+        self.mem_bar.setStyleSheet("QProgressBar::chunk { background-color: rgb(0, 190, 120); }")
+        mem_layout.addWidget(self.mem_label)
+        mem_layout.addWidget(self.mem_value)
+        mem_layout.addWidget(self.mem_bar)
+        overview_layout.addLayout(mem_layout, 0, 1)
         
-        # 磁盘概览
-        self.disk_gauge = ChartUtils.create_gauge_chart("磁盘使用率", 0, color=self._get_color_by_value(0))
-        overview_layout.addWidget(self.disk_gauge, 1, 0)
+        # 磁盘指标
+        disk_layout = QVBoxLayout()
+        self.disk_label = QLabel("磁盘使用率")
+        self.disk_value = QLabel("0.0%")
+        self.disk_value.setStyleSheet("font-size: 24px; font-weight: bold;")
+        self.disk_bar = QProgressBar()
+        self.disk_bar.setRange(0, 100)
+        self.disk_bar.setValue(0)
+        self.disk_bar.setStyleSheet("QProgressBar::chunk { background-color: rgb(0, 190, 120); }")
+        disk_layout.addWidget(self.disk_label)
+        disk_layout.addWidget(self.disk_value)
+        disk_layout.addWidget(self.disk_bar)
+        overview_layout.addLayout(disk_layout, 1, 0)
         
-        # 网络概览
-        self.network_label = QLabel("网络流量: 上传 0 KB/s, 下载 0 KB/s")
-        overview_layout.addWidget(self.network_label, 1, 1)
+        # 网络指标
+        net_layout = QVBoxLayout()
+        self.net_label = QLabel("网络流量")
+        self.upload_value = QLabel("上传: 0 KB/s")
+        self.download_value = QLabel("下载: 0 KB/s")
+        net_layout.addWidget(self.net_label)
+        net_layout.addWidget(self.upload_value)
+        net_layout.addWidget(self.download_value)
+        overview_layout.addLayout(net_layout, 1, 1)
         
         overview_group.setLayout(overview_layout)
         layout.addWidget(overview_group)
         
-        # 中间图表区域
-        charts_group = QGroupBox("性能趋势")
-        charts_layout = QGridLayout()
-        
-        # CPU趋势
-        self.cpu_chart = ChartUtils.create_line_chart("CPU使用率趋势", "时间(秒)", "使用率(%)", self.cpu_history)
-        charts_layout.addWidget(self.cpu_chart, 0, 0)
-        
-        # 内存趋势
-        self.mem_chart = ChartUtils.create_line_chart("内存使用率趋势", "时间(秒)", "使用率(%)", self.mem_history, color=self._get_color_by_value(0))
-        charts_layout.addWidget(self.mem_chart, 0, 1)
-        
-        # 网络趋势
-        self.network_chart = ChartUtils.create_dual_line_chart("网络流量趋势", "时间(秒)", "速度(KB/s)", 
-                                                              self.upload_history, self.download_history, 
-                                                              "上传", "下载")
-        charts_layout.addWidget(self.network_chart, 1, 0, 1, 2)
-        
-        charts_group.setLayout(charts_layout)
-        layout.addWidget(charts_group)
-        
-        # 底部信息区域
+        # 系统信息区域
         info_group = QGroupBox("系统信息")
-        info_layout = QGridLayout()
+        info_layout = QVBoxLayout()
         
         # 硬件信息表格
         self.hardware_table = QTableWidget()
         self.hardware_table.setColumnCount(2)
         self.hardware_table.setHorizontalHeaderLabels(["项目", "信息"])
         self.hardware_table.setRowCount(6)
-        info_layout.addWidget(self.hardware_table, 0, 0, 1, 2)
+        self.hardware_table.verticalHeader().setVisible(False)
+        self.hardware_table.setAlternatingRowColors(True)
+        self.hardware_table.setStyleSheet("""
+            QTableWidget { font-size: 12px; }
+            QTableWidget::item { padding: 6px; }
+            QHeaderView::section { background-color: #f0f0f0; padding: 6px; }
+        """)
+        info_layout.addWidget(self.hardware_table)
         
-        # 存储信息饼图
-        self.disk_pie_chart = ChartUtils.create_pie_chart("存储使用情况", {"已用空间": 0, "可用空间": 0})
-        info_layout.addWidget(self.disk_pie_chart, 0, 2)
+        # 磁盘信息表格
+        disk_group = QGroupBox("磁盘信息")
+        disk_layout = QVBoxLayout()
+        
+        self.disk_table = QTableWidget()
+        self.disk_table.setColumnCount(6)
+        self.disk_table.setHorizontalHeaderLabels(["盘符", "文件系统", "总量(GB)", "已用(GB)", "可用(GB)", "使用率(%)"])
+        self.disk_table.verticalHeader().setVisible(False)
+        self.disk_table.setAlternatingRowColors(True)
+        self.disk_table.setStyleSheet("""
+            QTableWidget { font-size: 12px; }
+            QTableWidget::item { padding: 6px; }
+            QHeaderView::section { background-color: #f0f0f0; padding: 6px; }
+        """)
+        
+        disk_layout.addWidget(self.disk_table)
+        disk_group.setLayout(disk_layout)
+        info_layout.addWidget(disk_group)
         
         info_group.setLayout(info_layout)
         layout.addWidget(info_group)
@@ -94,7 +123,6 @@ class DashboardPage(QWidget):
     
     def update_all_data(self):
         self.update_realtime_data()
-        self.update_trend_data()
         self.update_hardware_info()
     
     def update_realtime_data(self):
@@ -102,53 +130,70 @@ class DashboardPage(QWidget):
             # 更新CPU数据
             cpu_info = self.system_info.get_cpu_info()
             cpu_usage = cpu_info['usage']
-            self.cpu_gauge.chart().series()[0].slices()[1].setValue(cpu_usage)
-            self.cpu_gauge.chart().series()[0].slices()[1].setLabel(f"{cpu_usage:.1f}%")
-            self.cpu_gauge.chart().series()[0].slices()[1].setColor(self._get_color_by_value(cpu_usage))
+            self.cpu_value.setText(f"{cpu_usage:.1f}%")
+            self.cpu_bar.setValue(int(cpu_usage))
+            self.cpu_bar.setStyleSheet(f"QProgressBar::chunk {{ background-color: {self._get_color_by_value(cpu_usage)}; }}")
             
             # 更新内存数据
             mem_info = self.system_info.get_memory_info()
             mem_usage = mem_info['usage']
-            self.mem_gauge.chart().series()[0].slices()[1].setValue(mem_usage)
-            self.mem_gauge.chart().series()[0].slices()[1].setLabel(f"{mem_usage:.1f}%")
-            self.mem_gauge.chart().series()[0].slices()[1].setColor(self._get_color_by_value(mem_usage))
-            
-            # 更新磁盘数据
-            disk_info = self.system_info.get_disk_info()
-            disk_usage = disk_info['usage']
-            self.disk_gauge.chart().series()[0].slices()[1].setValue(disk_usage)
-            self.disk_gauge.chart().series()[0].slices()[1].setLabel(f"{disk_usage:.1f}%")
-            self.disk_gauge.chart().series()[0].slices()[1].setColor(self._get_color_by_value(disk_usage))
+            self.mem_value.setText(f"{mem_usage:.1f}%")
+            self.mem_bar.setValue(int(mem_usage))
+            self.mem_bar.setStyleSheet(f"QProgressBar::chunk {{ background-color: {self._get_color_by_value(mem_usage)}; }}")
             
             # 更新网络数据
-            # 注意：system_info模块中没有网络流量方法，这里使用占位符
-            self.network_label.setText("网络流量: 上传 0 KB/s, 下载 0 KB/s")
+            try:
+                traffic = self.system_info.get_network_traffic()
+                self.upload_value.setText(f"上传: {traffic['upload']} KB/s")
+                self.download_value.setText(f"下载: {traffic['download']} KB/s")
+            except Exception:
+                self.upload_value.setText("上传: 0 KB/s")
+                self.download_value.setText("下载: 0 KB/s")
+            
+            # 更新所有磁盘信息
+            self.update_all_disk_info()
         except Exception:
             pass
     
-    def update_trend_data(self):
+    def update_all_disk_info(self):
+        """更新所有磁盘信息"""
         try:
-            # 更新CPU历史数据
-            cpu_info = self.system_info.get_cpu_info()
-            self.cpu_history.append(cpu_info['usage'])
-            if len(self.cpu_history) > 60:
-                self.cpu_history.pop(0)
+            all_disk_info = self.system_info.get_all_disk_info()
             
-            # 更新内存历史数据
-            mem_info = self.system_info.get_memory_info()
-            self.mem_history.append(mem_info['usage'])
-            if len(self.mem_history) > 60:
-                self.mem_history.pop(0)
+            # 更新磁盘表格
+            self.disk_table.setRowCount(len(all_disk_info))
             
-            # 更新磁盘历史数据
-            disk_info = self.system_info.get_disk_info()
-            self.disk_history.append(disk_info['usage'])
-            if len(self.disk_history) > 60:
-                self.disk_history.pop(0)
+            for i, disk_info in enumerate(all_disk_info):
+                # 更新每行数据
+                self.disk_table.setItem(i, 0, QTableWidgetItem(disk_info['mountpoint']))
+                self.disk_table.setItem(i, 1, QTableWidgetItem(disk_info['fstype']))
+                self.disk_table.setItem(i, 2, QTableWidgetItem(f"{disk_info['total']:.2f}"))
+                self.disk_table.setItem(i, 3, QTableWidgetItem(f"{disk_info['used']:.2f}"))
+                self.disk_table.setItem(i, 4, QTableWidgetItem(f"{disk_info['free']:.2f}"))
+                
+                # 设置使用率单元格和进度条
+                usage_item = QTableWidgetItem(f"{disk_info['usage']:.1f}%")
+                
+                # 根据使用率设置颜色
+                if disk_info['usage'] < 50:
+                    usage_item.setForeground(QColor(0, 190, 120))
+                elif disk_info['usage'] < 80:
+                    usage_item.setForeground(QColor(240, 170, 50))
+                else:
+                    usage_item.setForeground(QColor(230, 70, 80))
+                
+                self.disk_table.setItem(i, 5, usage_item)
             
-            # 更新图表
-            self._update_chart(self.cpu_chart, self.cpu_history, self._get_color_by_value(cpu_info['usage']))
-            self._update_chart(self.mem_chart, self.mem_history, self._get_color_by_value(mem_info['usage']))
+            # 调整列宽
+            self.disk_table.resizeColumnsToContents()
+            
+            # 如果有磁盘信息，更新概览区域的磁盘使用率
+            if all_disk_info:
+                # 使用第一个磁盘的信息作为概览
+                first_disk = all_disk_info[0]
+                self.disk_value.setText(f"{first_disk['usage']:.1f}%")
+                self.disk_bar.setValue(int(first_disk['usage']))
+                self.disk_bar.setStyleSheet(f"QProgressBar::chunk {{ background-color: {self._get_color_by_value(first_disk['usage'])}; }}")
         except Exception:
             pass
     
@@ -174,36 +219,17 @@ class DashboardPage(QWidget):
             for i, (item, value) in enumerate(hardware_data):
                 self.hardware_table.setItem(i, 0, QTableWidgetItem(item))
                 self.hardware_table.setItem(i, 1, QTableWidgetItem(value))
-            
-            # 更新存储饼图
-            disk_data = {
-                "已用空间": disk_info['used'],
-                "可用空间": disk_info['total'] - disk_info['used']
-            }
-            self.disk_pie_chart = ChartUtils.create_pie_chart("存储使用情况", disk_data)
-            # 注意：这里需要重新添加到布局中，简化处理
+                
+            # 调整表格列宽
+            self.hardware_table.resizeColumnsToContents()
         except Exception:
             pass
-    
-    def _update_chart(self, chart_view, data, color):
-        """更新图表数据"""
-        chart = chart_view.chart()
-        if chart.series():
-            series = chart.series()[0]
-            series.clear()
-            for i, value in enumerate(data):
-                series.append(i, value)
     
     def _get_color_by_value(self, value):
         """根据值返回对应的颜色"""
         if value < 50:
-            return self._rgb_to_color(0, 190, 120)  # 绿色
+            return "rgb(0, 190, 120)"  # 绿色
         elif value < 80:
-            return self._rgb_to_color(240, 170, 50)  # 黄色
+            return "rgb(240, 170, 50)"  # 黄色
         else:
-            return self._rgb_to_color(230, 70, 80)  # 红色
-    
-    def _rgb_to_color(self, r, g, b):
-        """RGB转QColor"""
-        from PySide6.QtGui import QColor
-        return QColor(r, g, b)
+            return "rgb(230, 70, 80)"  # 红色
