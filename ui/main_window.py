@@ -11,7 +11,7 @@ from ui.package_manager_page import PackageManagerPage
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("玩机管家")
+        self.setWindowTitle("电脑管家")
         self.setGeometry(100, 100, 1200, 800)
         
         # 设置应用样式
